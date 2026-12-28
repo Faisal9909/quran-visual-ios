@@ -9,6 +9,9 @@ on:
       runner:
         description: نوع جهاز البناء (macos-latest أو macos-15-intel عند نقص الأجهزة)
         default: macos-latest
+      appearance:
+        description: مظهر المحاكي (light أو dark)
+        default: light
 
 permissions:
   contents: read
@@ -43,6 +46,7 @@ jobs:
           d = json.load(sys.stdin)['devices']
           print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl list devices | grep "$DEVICE"
+          xcrun simctl boot "$DEVICE" || true; xcrun simctl bootstatus "$DEVICE"; xcrun simctl ui "$DEVICE" appearance ${{ inputs.appearance || 'light' }}
           xcodebuild test -project QuranVisual.xcodeproj -scheme QuranVisual -only-testing:${{ matrix.suite }} \
             -destination "id=$DEVICE" -resultBundlePath result.xcresult \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 && ok=1 || ok=0

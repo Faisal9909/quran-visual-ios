@@ -79,18 +79,14 @@ final class ReadingUITests: XCTestCase {
         }
     }
 
-    func testDarkAndLargeText() {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
+    func testLargeTextAndDisagreement() {
         let app = launch(["-open", "18:14", "-openSheet", "pronoun:14:1", "-quranFontSize", "40",
                           "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         XCTAssertTrue(app.buttons["إغلاق"].waitForExistence(timeout: 20))
-        XCUIDevice.shared.appearance = .dark
-        Thread.sleep(forTimeInterval: 3)
-        shot("17-dark-large")
+        shot("17-large")
         app.terminate()
         let normal = launch(["-open", "18:21", "-openSheet", "pronoun:21:2"])
         XCTAssertTrue(normal.buttons["إغلاق"].waitForExistence(timeout: 20))
-        shot("18-dark")
+        shot("18-disagreement")
     }
 }
