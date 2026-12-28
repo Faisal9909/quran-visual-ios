@@ -11,6 +11,10 @@ permissions:
 jobs:
   test:
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [QuranVisualTests, QuranVisualUITests]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +33,7 @@ jobs:
           d = json.load(sys.stdin)['devices']
           print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl list devices | grep "$DEVICE"
-          xcodebuild test -project QuranVisual.xcodeproj -scheme QuranVisual \
+          xcodebuild test -project QuranVisual.xcodeproj -scheme QuranVisual -only-testing:${{ matrix.suite }} \
             -destination "id=$DEVICE" -resultBundlePath result.xcresult \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 && ok=1 || ok=0
           grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" build.log | sort -u | head -150
@@ -40,10 +44,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: shots-${{ matrix.suite }}
           path: shots
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
+          name: build-log-${{ matrix.suite }}
           path: build.log
