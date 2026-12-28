@@ -81,8 +81,9 @@ final class QuranTests: XCTestCase {
             for v in 1...s.ayat.count {
                 let e = s.explanation(for: v)
                 XCTAssertEqual(e.isEmpty, s.tafsir == nil, "\(s.n):\(v)")
+                XCTAssertTrue(e.isEmpty || e.contains { !$0.own.isEmpty }, "\(s.n):\(v)")
                 for b in e {
-                    XCTAssertFalse(b.own.isEmpty, "\(s.n):\(v)")
+                    XCTAssertTrue(!b.own.isEmpty || b.full != nil, "\(s.n):\(v)")
                     XCTAssertTrue(b.own.allSatisfy { URL(string: s.sources[$0.s].u) != nil })
                 }
             }
@@ -92,6 +93,14 @@ final class QuranTests: XCTestCase {
             XCTAssertTrue(m.range.contains(s.ayat.count))
             for p in m.pronounList { m.openPronoun(p.v, p.i) }
         }
+    }
+
+    /// زمن حساب مواضع البقرة كلها، وهو ما ينتظره القارئ عند فتحها.
+    func testOpeningLongestSurah() {
+        let s = surahs[1], start = Date()
+        let l = AyahListController.layouts(s, range: 1...s.ayat.count, width: 361, fontSize: 28)
+        print("TIMING al-baqarah layout: \(Date().timeIntervalSince(start)) s on \(ProcessInfo.processInfo.activeProcessorCount) cores")
+        XCTAssertEqual(l.count, 286)
     }
 
     func testSearchAndPosition() {

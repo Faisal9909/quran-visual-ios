@@ -56,7 +56,8 @@ struct AyahLayout {
 
     static func marker(_ verse: Int) -> String { "\u{06DD}" + ar(verse) }
 
-    init(words: [String], verse: Int, pronouns: [Pronoun], refs: [String: Referent], width: CGFloat, fontSize fs: CGFloat) {
+    init(words: [String], verse: Int, pronouns: [Pronoun], refs: [String: Referent], width: CGFloat, fontSize fs: CGFloat,
+         chipFont cf: UIFont = AyahLayout.chipFont) {
         self.words = words
         fontSize = fs
         let gap = Self.laneGap
@@ -74,7 +75,7 @@ struct AyahLayout {
         var chipRow: [String: Int] = [:]
         var y: CGFloat = 6
         if !outside.isEmpty {
-            let cf = Self.chipFont, h = ceil(cf.lineHeight) + 8
+            let h = ceil(cf.lineHeight) + 8
             let rowGap = 10 + CGFloat(min(outside.count, 4)) * gap
             var x = right, row = 0
             for r in outside {

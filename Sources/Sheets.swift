@@ -29,6 +29,9 @@ private struct SheetFrame<Content: View>: View {
                 if let next { button(next.label, next.action) }
                 button("إغلاق", close)
             }
+            .lineLimit(1)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .minimumScaleFactor(0.6)
             .padding(.horizontal, 12).padding(.top, 14)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) { content }

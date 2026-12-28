@@ -25,9 +25,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check data against Tanzil
         run: python3 tools/check.py
+      # رفع التطبيقات يشترط Xcode 26 فأحدث
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -z "$XC" ] || sudo xcode-select -s "$XC"
+          xcodebuild -version
       - name: Generate Xcode project
         run: |
-          xcodebuild -version
           brew install xcodegen
           xcodegen generate
       - name: Test on iPhone simulator
@@ -41,7 +46,7 @@ jobs:
           xcodebuild test -project QuranVisual.xcodeproj -scheme QuranVisual -only-testing:${{ matrix.suite }} \
             -destination "id=$DEVICE" -resultBundlePath result.xcresult \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1 && ok=1 || ok=0
-          grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" build.log | sort -u | head -150
+          grep -E "error:|Test Case .*(passed|failed)|Executed|^TIMING|TEST (SUCCEEDED|FAILED)" build.log | sort -u | head -150
           [ $ok = 1 ]
       - name: Export screenshots
         if: always()

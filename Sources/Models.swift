@@ -91,9 +91,10 @@ struct Surah: Decodable {
     /// شرح الآية: فقراتها الخاصة، ومعها المقطع كاملًا إن كان أطول منها.
     func explanation(for v: Int) -> [Explanation] {
         let passages = (tafsir ?? []).filter { v >= $0.a && v <= $0.b }
+        // إن لم تنفرد الآية بفقرة في أي مقطع عُرض ما قيل فيها مع أخواتها
+        let shared = !passages.contains { $0.x.contains { $0.v.contains(v) } }
         return passages.map { p in
             var own = p.x.filter { $0.v.contains(v) }
-            let shared = own.isEmpty && passages.count == 1
             if shared {
                 if let f = p.x.firstIndex(where: { ($0.v.first ?? 0) > v }) {
                     own = f > 0 ? p.x[..<f].filter { $0.v.isEmpty } : Array(p.x.prefix(1))

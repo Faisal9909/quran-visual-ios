@@ -69,9 +69,9 @@ final class AyahListController: UITableViewController {
     }
 
     private func rebuild() {
-        layouts = [:]
         rows = [.header]
         let r = model.range
+        layouts = Self.layouts(model.surah, range: r, width: width, fontSize: fontSize)
         if r.lowerBound == 1, model.surah.basmala != nil { rows.append(.basmala) }
         if let s = model.section, let subs = model.surah.sections?[s].subs {
             for (i, u) in subs.enumerated() { rows.append(.sub(i)); rows += (u.a...u.b).map { .ayah($0) } }
@@ -82,6 +82,21 @@ final class AyahListController: UITableViewController {
         tableView.reloadData()
         tableView.layoutIfNeeded()
         performScroll(animated: false)
+    }
+
+    /// كل آية مستقلة عن غيرها، فتُحسب على أنوية المعالج معًا.
+    static func layouts(_ s: Surah, range: ClosedRange<Int>, width: CGFloat, fontSize: CGFloat) -> [Int: AyahLayout] {
+        let first = range.lowerBound, chipFont = AyahLayout.chipFont
+        var out = [AyahLayout?](repeating: nil, count: range.count)
+        out.withUnsafeMutableBufferPointer { buffer in
+            let b = buffer.baseAddress!
+            DispatchQueue.concurrentPerform(iterations: range.count) { i in
+                let v = first + i
+                b[i] = AyahLayout(words: s.words(v), verse: v, pronouns: s.pronouns(in: v), refs: s.refs,
+                                  width: width, fontSize: fontSize, chipFont: chipFont)
+            }
+        }
+        return Dictionary(uniqueKeysWithValues: out.enumerated().map { (first + $0.offset, $0.element!) })
     }
 
     private func layout(_ v: Int) -> AyahLayout {
