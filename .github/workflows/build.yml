@@ -3,14 +3,19 @@ name: Build and test
 
 on:
   push:
+    paths-ignore: ['**.md', '.github/workflows/testflight.yml']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: نوع جهاز البناء (macos-latest أو macos-15-intel عند نقص الأجهزة)
+        default: macos-latest
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
