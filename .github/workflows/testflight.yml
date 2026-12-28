@@ -1,0 +1,85 @@
+# يبني التطبيق ويرفعه إلى TestFlight. تشغيل يدوي، والمفاتيح في أسرار المستودع:
+# ASC_KEY_ID و ASC_ISSUER_ID و ASC_KEY_P8، ومعرّفا الفريق والتطبيق في المتغيرين APPLE_TEAM_ID و APP_BUNDLE_ID.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ] || [ -z "$TEAM_ID" ] || [ -z "$BUNDLE_ID" ]; then
+            echo "::error::Missing Actions secrets ASC_* or variables APPLE_TEAM_ID, APP_BUNDLE_ID"; exit 1
+          fi
+
+      - name: Check data against Tanzil
+        run: python3 tools/check.py
+
+      - name: Generate Xcode project
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+          plutil -replace teamID -string "$TEAM_ID" ExportOptions.plist
+
+      - name: App Store Connect API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+
+      # توقيع مؤقت، ثم يعيد Xcode التوقيع بشهادة التوزيع السحابية عند التصدير.
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project QuranVisual.xcodeproj \
+            -scheme QuranVisual \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/QuranVisual.xcarchive" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO \
+            PROVISIONING_PROFILE_SPECIFIER= \
+            | tail -n 40
+
+      - name: Export signed IPA (cloud signing)
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/QuranVisual.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Upload to TestFlight
+        run: |
+          xcrun altool --upload-app -t ios \
+            -f "$(ls "$RUNNER_TEMP"/export/*.ipa)" \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+
+      - name: Remove key
+        if: always()
+        run: rm -rf ~/.appstoreconnect

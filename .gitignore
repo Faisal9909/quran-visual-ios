@@ -1,0 +1,5 @@
+*.xcodeproj/
+*.p8
+build/
+.DS_Store
+__pycache__/
